@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: japa-voice-counter
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: TRANSCRIBE_MODEL
+        value: gpt-4o-mini-transcribe

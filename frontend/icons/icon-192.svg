@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Japa Voice Counter">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6ad8ff"/>
+      <stop offset="100%" stop-color="#1e3f99"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="176" height="176" rx="32" fill="#0b1020"/>
+  <circle cx="96" cy="96" r="54" fill="url(#g)"/>
+  <path d="M64 96h64M96 64v64" stroke="#03111a" stroke-width="10" stroke-linecap="round"/>
+</svg>

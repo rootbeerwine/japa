@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Japa Voice Counter</title>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="installGuide" class="card hidden" aria-live="polite">
+      <h2>Install on iPhone</h2>
+      <p>Open in Safari, tap Share, then Add to Home Screen for app mode.</p>
+    </section>
+
+    <section class="card stats">
+      <div class="stat-row">
+        <span>Beads</span>
+        <strong id="beads">0000</strong>
+      </div>
+      <div class="stat-row">
+        <span>Rounds</span>
+        <strong id="rounds">0</strong>
+      </div>
+      <div class="stat-row">
+        <span>Session</span>
+        <strong id="timer">00:00</strong>
+      </div>
+      <div class="stat-row">
+        <span>Network</span>
+        <strong id="networkStatus">Online</strong>
+      </div>
+    </section>
+
+    <section class="card controls">
+      <button id="listenBtn" class="btn-primary" type="button">Start Listening</button>
+      <button id="tapBtn" class="btn-secondary" type="button">Manual +1</button>
+      <button id="undoBtn" class="btn-secondary" type="button">Undo Last (5)</button>
+      <p id="statusText" class="status">Idle</p>
+    </section>
+
+    <section class="card calibration">
+      <h2>Calibration</h2>
+      <label>Min confidence
+        <input id="minConfidence" type="range" min="0" max="1" step="0.01" />
+      </label>
+      <label>Noise gate (min transcript chars)
+        <input id="noiseGate" type="number" min="0" max="1000" step="1" />
+      </label>
+      <label>Max increments/minute
+        <input id="maxPerMinute" type="number" min="1" max="240" step="1" />
+      </label>
+      <label>Cooldown seconds
+        <input id="cooldownSeconds" type="number" min="0.5" max="10" step="0.1" />
+      </label>
+      <label>Max increments/chunk
+        <input id="maxPerChunk" type="number" min="1" max="12" step="1" />
+      </label>
+      <label class="inline-toggle">
+        <input id="multiCount" type="checkbox" />
+        Multi-count per chunk
+      </label>
+      <label>Target mantras (one per line)
+        <textarea id="mantras" rows="4"></textarea>
+      </label>
+      <label>Backend URL (blank = same origin)
+        <input id="apiBaseUrl" type="url" placeholder="https://your-backend.example.com" />
+      </label>
+    </section>
+
+    <section class="card exports">
+      <button id="exportJsonBtn" class="btn-secondary" type="button">Export Sessions JSON</button>
+      <button id="exportCsvBtn" class="btn-secondary" type="button">Export Sessions CSV</button>
+      <button id="exportDailyCsvBtn" class="btn-secondary" type="button">Export Daily Totals CSV</button>
+    </section>
+
+    <section class="card evidence">
+      <h2>Evidence Log</h2>
+      <ul id="evidenceList"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
