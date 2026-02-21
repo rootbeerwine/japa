@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+  <head><title>QBO Accrual Settings</title></head>
+  <body>
+    <h1>Settings</h1>
+    <a href="/dashboard">Dashboard</a>
+    <form method="post" action="/settings">
+      <label>Prepaid account name override</label>
+      <input name="prepaid_account_name" value="{{ company.prepaid_account_name if company else 'Prepaid Expenses' }}" />
+      <br/>
+      <label>Auto-create prepaid account if missing</label>
+      <input type="checkbox" name="autocreate_prepaid_account" {% if company and company.autocreate_prepaid_account %}checked{% endif %}/>
+      <br/>
+      <button type="submit">Save</button>
+    </form>
+    <h3>Strict parsing help</h3>
+    <p>Use exactly: for the period YYYY-MM-DD - YYYY-MM-DD</p>
+    <p>Or: for the period MM/DD/YYYY - MM/DD/YYYY</p>
+  </body>
+</html>

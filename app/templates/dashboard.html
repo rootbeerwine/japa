@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head><title>QBO Accrual Dashboard</title></head>
+  <body>
+    <h1>Accrual Runs (Last 100)</h1>
+    <a href="/settings">Settings</a>
+    <table border="1" cellpadding="4">
+      <thead>
+        <tr>
+          <th>Status</th><th>Source</th><th>Txn Id</th><th>TxnDate</th><th>Amount</th>
+          <th>Period</th><th>Months</th><th>Prepaid</th><th>JE IDs</th><th>Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in jobs %}
+        <tr>
+          <td>{{ j.status }}</td>
+          <td>{{ j.source_type }}</td>
+          <td>{{ j.source_txn_id }}</td>
+          <td>{{ j.txn_date }}</td>
+          <td>{{ j.amount }}</td>
+          <td>{{ j.period_start }} - {{ j.period_end }}</td>
+          <td>{{ j.months_count }}</td>
+          <td>{{ j.prepaid_account_ref }}</td>
+          <td>{% for e in entries.get(j.id, []) %}{{ e.je_id }} ({{ e.je_type }})<br/>{% endfor %}</td>
+          <td>{{ j.status_reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </body>
+</html>
