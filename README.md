@@ -1,169 +1,129 @@
-# Japa Voice Counter
+# QBO Expense Accrual App (Internal MVP)
 
-Mobile-first Progressive Web App (PWA) for iPhone/Safari with voice-assisted mantra counting.
+This app watches **expense-side** QuickBooks Online transactions and auto-posts Journal Entries when a line description includes:
 
-## What is included
+- `for the period YYYY-MM-DD - YYYY-MM-DD`
+- `for the period MM/DD/YYYY - MM/DD/YYYY`
 
-- `frontend/`: Installable PWA shell (offline-capable for manual tapping)
-- `backend/`: Node.js transcription API (`POST /api/transcribe`) using OpenAI server-side
-- Voice counting guardrails: confidence threshold, noise gate, cooldown, per-minute cap, per-chunk cap, optional multi-count
-- IndexedDB persistence for runtime state + sessions
-- Exports: sessions JSON, sessions CSV, daily totals CSV
-- Automated tests for cooldown, 108 rollover, state restore, parsing edge cases
+Supported source types right now:
+- Bill
+- Expense (Purchase)
+- Check (Purchase)
 
-## Folder layout
+Not supported yet:
+- Invoices
+- Deposits
 
-```text
-/frontend
-/backend
-README.md
+## What it does
+
+For each line containing the strict trigger phrase:
+1. Validates date range is full months (start = 1st day, end = last day).
+2. Creates one reclass JE on source TxnDate:
+   - Dr Prepaid Expenses
+   - Cr Original expense account
+3. Creates monthly recognition JEs on each month-end in range:
+   - Dr Original expense account
+   - Cr Prepaid Expenses
+4. Uses equal-per-month with penny true-up in final month.
+5. On edits, reverses prior generated JEs and regenerates.
+6. Handles duplicate webhook deliveries using deterministic schedule hash + DB uniqueness.
+
+## Internal app pages (inside QBO)
+
+- `/dashboard` — last 100 accrual runs (Applied / Needs review / Failed style statuses)
+- `/settings` — prepaid account name override and auto-create toggle
+
+## Intuit Developer setup (sandbox first)
+
+1. Create a QuickBooks Online app in Intuit Developer.
+2. Add OAuth Redirect URI:
+   - `https://<your-ngrok-domain>/auth/callback`
+3. Add webhook endpoint:
+   - `https://<your-ngrok-domain>/webhooks`
+4. Save these values for `.env`:
+   - Client ID
+   - Client Secret
+   - Webhook verifier token
+
+## Environment variables
+
+Copy and fill:
+
+```bash
+cp .env.example .env
 ```
 
-## Prerequisites
+Required:
+- `INTUIT_CLIENT_ID`
+- `INTUIT_CLIENT_SECRET`
+- `INTUIT_WEBHOOK_VERIFIER_TOKEN`
+- `ENCRYPTION_KEY` (Fernet key)
 
-- Node.js 20+ (tested with Node 24)
-- OpenAI API key for voice transcription
-- HTTPS deployment for microphone access on iPhone
+Generate encryption key:
 
-## Local development (copy/paste)
-
-### 1) Backend
-
-Open terminal A:
-
-```powershell
-cd C:\Users\dj1je\japa-voice-counter\backend
-cmd /c npm install
-copy .env.example .env
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Edit `.env` and set your real key:
+## Local run (Docker)
 
-```env
-OPENAI_API_KEY=YOUR_REAL_KEY
-PORT=8787
-TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
+```bash
+docker compose up --build
 ```
 
-Run backend:
+Then run migrations:
 
-```powershell
-cmd /c npm run dev
+```bash
+docker compose exec app alembic upgrade head
 ```
 
-Health check:
+Start OAuth connect flow:
+- Open `http://localhost:8000/auth/start`
+- Finish consent in QBO sandbox
 
-```powershell
-curl http://localhost:8787/api/health
-```
+## Ngrok for OAuth + webhooks
 
-### 2) Frontend (optional separate dev server)
+1. Run app locally (`docker compose up`).
+2. In a second terminal:
+   ```bash
+   ngrok http 8000
+   ```
+3. Use ngrok HTTPS URL in Intuit app settings for redirect/webhook.
+4. Set matching `INTUIT_REDIRECT_URI` in `.env`.
 
-The backend now serves `../frontend` directly, so easiest local URL is:
+## Install app into QBO sandbox
 
-```text
-http://localhost:8787
-```
+From Intuit Developer dashboard, install/connect your app to one sandbox company. After consent, company tokens are stored in `companies` table.
 
-If you still run frontend separately:
+## End-to-end test steps
 
-```powershell
-cd C:\Users\dj1je\japa-voice-counter\frontend
-python -m http.server 8080
-```
+1. Create an Expense, Check, or Bill in QBO.
+2. On one line Description, enter:
+   - `for the period 2026-01-01 - 2026-03-31`
+3. Save transaction.
+4. Verify dashboard row becomes `Applied` and JEs are listed.
 
-Then set `Backend URL` in Calibration to `http://localhost:8787`.
+Invalid example (should be Needs review):
+- `for the period 2026-01-15 - 2026-03-31` (partial month)
 
-## Run tests
+## Troubleshooting
 
-```powershell
-cd C:\Users\dj1je\japa-voice-counter\frontend
-cmd /c npm test
-```
+- **OAuth callback error**: ensure redirect URI in Intuit exactly matches `.env`.
+- **Webhook unauthorized**: verify `INTUIT_WEBHOOK_VERIFIER_TOKEN` and Intuit signature header.
+- **No JEs created**: check dashboard `Needs review` reason (partial months, invalid amount/account, missing prepaid account).
+- **Rate limiting**: worker retries/backoff can be extended in queue settings; keep webhook endpoint fast and asynchronous.
+- **Permissions**: ensure QBO app has accounting scopes and sandbox user can post Journal Entries.
 
-## iPhone usage
+## Security notes
 
-- Open deployed frontend URL in **Safari**.
-- Allow microphone permission.
-- For install: tap **Share** -> **Add to Home Screen**.
-- If not installed/standalone, app shows in-app install instructions.
-- Manual `+1` mode works offline.
-- Voice mode needs network and shows online/offline status.
+- Tokens are encrypted at rest using Fernet (`cryptography`).
+- Avoid logging full transaction payloads in production.
+- Keep `ENCRYPTION_KEY` in a secret manager in non-local environments.
 
-## Deployment
+## MVP acceptance checklist
 
-## Single-service deploy (recommended)
-
-Deploy the **repo root** as one Node service; backend serves both API + PWA files.
-
-For Render:
-
-1. New Web Service from this project.
-2. Root Directory: `backend`
-3. Build Command: `npm install`
-4. Start Command: `npm start`
-5. Env vars: `OPENAI_API_KEY`, optional `TRANSCRIBE_MODEL`
-6. Open the Render URL on iPhone (no extra frontend deploy needed).
-
-## Backend-only options
-
-### Render
-
-1. Create a new Web Service from `backend/`.
-2. Build command: `npm install`
-3. Start command: `npm start`
-4. Set env vars: `OPENAI_API_KEY`, optional `TRANSCRIBE_MODEL`.
-
-### Fly.io
-
-- Deploy `backend/` with `fly launch` then `fly deploy`.
-- Set secret: `fly secrets set OPENAI_API_KEY=...`.
-
-### Google Cloud Run
-
-- Containerize `backend/` and deploy Cloud Run service.
-- Set env var `OPENAI_API_KEY`.
-
-## Frontend-only options
-
-### Cloudflare Pages / Netlify / GitHub Pages
-
-- Publish the `frontend/` directory as static site.
-- Set backend URL in app Calibration after opening the site.
-
-## API contract
-
-### `POST /api/transcribe`
-
-- Multipart form-data field: `audio` (blob/file)
-- Response JSON:
-
-```json
-{
-  "transcript": "hare krishna ...",
-  "confidence": 0.73,
-  "duration": 23.9
-}
-```
-
-Notes:
-
-- File size limit: 4 MB
-- API rate limit: 40 requests/minute per IP
-- Confidence is a proxy from segment logprobs when available; fallback heuristic otherwise
-
-## Counting behavior
-
-- Audio recorded in ~24 second chunks while listening
-- Increment only when transcript contains configured mantra(s)
-- Applies confidence threshold and noise gate
-- Cooldown blocks fast repeats (`default 2.5s`)
-- Per-minute and per-chunk caps prevent runaway counts
-- Multi-count per chunk is optional (`off` by default)
-- Evidence log stores timestamp, transcript snippet, confidence, applied increments
-
-## Important iOS/PWA notes
-
-- Web Speech Recognition API is not used.
-- Voice mode uses `MediaRecorder` + backend transcription.
-- HTTPS is required on iPhone for microphone in production.
+- [ ] Create Expense/Check/Bill with trigger line => reclass + recognition JEs created correctly.
+- [ ] Edit line amount/account/period => old JEs reversed and new JEs posted.
+- [ ] Remove trigger from previously accrued line => prior JEs reversed, no recreation.
+- [ ] Partial-month range => Needs review, no JEs created.
+- [ ] Duplicate webhook delivery => no duplicate active JE set.
