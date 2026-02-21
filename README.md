@@ -59,31 +59,58 @@ Required:
 - `INTUIT_WEBHOOK_VERIFIER_TOKEN`
 - `ENCRYPTION_KEY` (Fernet key)
 
+Default local dev values (already set in `.env.example`):
+- `DATABASE_URL=sqlite:///./qbo_accrual.db`
+- `QUEUE_MODE=inline`
+- `REDIS_URL=` (left blank)
+
 Generate encryption key:
 
 ```bash
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-## Local run (Docker)
+## Local run (No Postgres/Redis required)
+
+This project now runs in a simple local mode using:
+- SQLite file database (`qbo_accrual.db`)
+- Inline job processing (no Redis worker)
+
+Install dependencies:
 
 ```bash
-docker compose up --build
+pip install .
 ```
 
-Then run migrations:
+Run migrations:
 
 ```bash
-docker compose exec app alembic upgrade head
+alembic upgrade head
+```
+
+Start the app:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Start OAuth connect flow:
 - Open `http://localhost:8000/auth/start`
 - Finish consent in QBO sandbox
 
+## Optional production-like local run (Docker + Postgres + Redis)
+
+If you do have Docker and want queue workers, you can still run:
+
+```bash
+docker compose up --build
+docker compose exec app alembic upgrade head
+```
+
 ## Ngrok for OAuth + webhooks
 
 1. Run app locally (`docker compose up`).
+   - or `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` if using no-Docker mode
 2. In a second terminal:
    ```bash
    ngrok http 8000

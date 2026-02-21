@@ -7,8 +7,9 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     app_base_url: str = "http://localhost:8000"
 
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/qbo_accrual"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = "sqlite:///./qbo_accrual.db"
+    redis_url: str = ""
+    queue_mode: str = "inline"
 
     intuit_client_id: str = ""
     intuit_client_secret: str = ""
